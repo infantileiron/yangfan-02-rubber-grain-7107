@@ -8,4 +8,8 @@ export const auditActions = {
   run_failed: '计算失败',
   review_approve: '签发交接',
   review_hold: '暂缓交接',
+  stock_updated: '登记余料',
+  plan_created: '生成排单',
+  pickup_confirmed: '确认领料',
 };
+export const granules = { carbon: '炭黑', terra: '陶红', ochre: '沙黄', ivory: '米白' };

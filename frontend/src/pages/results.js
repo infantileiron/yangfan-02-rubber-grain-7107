@@ -3,6 +3,7 @@ import { resultChart } from '../components/chart.js';
 import { empty, exportButton, heading } from '../components/common/heading.js';
 import { status } from '../components/common/status.js';
 import { table } from '../components/common/table.js';
+import { scheduleSection } from '../components/schedule.js';
 import { escapeHtml as e, shortId, timeText } from '../utils/format.js';
 
 export async function resultsPage(profile, account, id) {
@@ -30,6 +31,7 @@ export async function resultsPage(profile, account, id) {
     };
   }
   const result = run.result;
+  const schedule = scheduleSection(run, await api.plan(run.id), account);
   return {
     html: intro + `<div class="board results-board"><aside class="side">
       <h2>本次口径</h2><dl class="meta"><dt>${e(profile.parameter.label)}</dt><dd>${e(run.parameter)}</dd>
@@ -43,7 +45,11 @@ export async function resultsPage(profile, account, id) {
       <h3>${e(profile.labels.action)}</h3>
       ${table(profile.result_columns, result.rows)}
       <details class="details"><summary>计算说明</summary><ul>${result.notes.map(note => '<li>' + e(note) + '</li>').join('')}</ul></details>
+      ${schedule.html}
       </section></div>`,
-    mount,
+    mount(root, refresh) {
+      mount(root);
+      schedule.mount(root, refresh);
+    },
   };
 }

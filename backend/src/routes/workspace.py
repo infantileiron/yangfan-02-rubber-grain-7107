@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import ConfirmRequest, Import, PlanRequest, ReviewRequest, RunRequest, StockRequest
+from src.services import audit, datasets, exports, reviews, runs, scheduling
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -46,6 +46,29 @@ router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, meth
 @router.post("/runs/{run_id}/review", status_code=201)
 def review_run(run_id: str, body: ReviewRequest, account=Depends(reviewer)):
     return reviews.sign(run_id, body, account.email)
+
+
+@router.get("/stock")
+def get_stock():
+    return scheduling.stock_details()
+
+
+@router.put("/stock")
+def update_stock(body: StockRequest, account=Depends(analyst)):
+    return scheduling.set_stock(body, account.email)
+
+
+router.add_api_route("/runs/{run_id}/plan", scheduling.plan_details, methods=["GET"])
+
+
+@router.post("/runs/{run_id}/plan", status_code=201)
+def create_plan(run_id: str, body: PlanRequest, account=Depends(analyst)):
+    return scheduling.create_plan(run_id, body, account.email)
+
+
+@router.post("/plans/{plan_id}/confirm", status_code=201)
+def confirm_pickup(plan_id: str, body: ConfirmRequest, account=Depends(analyst)):
+    return scheduling.confirm(plan_id, body, account.email)
 
 
 router.add_api_route("/reviews", reviews.list_reviews, methods=["GET"])

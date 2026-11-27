@@ -40,10 +40,31 @@ def _coverage(archive: list[tuple[str, tuple[float, ...]]]) -> float:
     return distances[ceil(len(distances) * 0.9) - 1]
 
 
-def analyze(rows: list[dict], parameter: float) -> dict:
+def _neighbor_count(parameter: float) -> int:
     if not isfinite(parameter) or not 1 <= parameter <= 8 or parameter != int(parameter):
         raise ValueError("纳入参考的近邻数须为 1 到 8 的整数。")
-    neighbor_count = int(parameter)
+    return int(parameter)
+
+
+def references(rows: list[dict], parameter: float) -> dict:
+    """Reference-center recipe and trial weight per candidate, keyed by batch id."""
+    neighbor_count = _neighbor_count(parameter)
+    reference, candidates = _split(rows)
+    recipes = {}
+    for candidate, _, coordinates, grams in candidates:
+        substrate = candidate["substrate"]
+        archive = reference.get(substrate, [])
+        if len(archive) < max(2, neighbor_count):
+            raise ValueError(f"{substrate} 只有 {len(archive)} 个合格历史批次，无法给出参考配方。")
+        nearest = sorted(
+            (distance(coordinates, vector), key, vector) for key, vector in archive
+        )[:neighbor_count]
+        recipes[candidate["sample_id"]] = (grams, center([vector for _, _, vector in nearest]))
+    return recipes
+
+
+def analyze(rows: list[dict], parameter: float) -> dict:
+    neighbor_count = _neighbor_count(parameter)
     reference, candidates = _split(rows)
     thresholds = {}
     for substrate in sorted({row["substrate"] for row, _, _, _ in candidates}):

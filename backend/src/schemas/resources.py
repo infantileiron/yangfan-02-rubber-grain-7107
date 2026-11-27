@@ -37,3 +37,43 @@ def review_view(review):
 
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}
+
+
+def stock_view(stock):
+    if stock is None:
+        return {"carbon": 0, "terra": 0, "ochre": 0, "ivory": 0, "updated_by": None, "updated_at": None}
+    return {
+        "carbon": stock.carbon, "terra": stock.terra, "ochre": stock.ochre, "ivory": stock.ivory,
+        "updated_by": stock.updated_by, "updated_at": utc(stock.updated_at),
+    }
+
+
+def plan_view(plan, confirmations):
+    by_sample = {confirmation.sample_id: confirmation for confirmation in confirmations}
+    orders = []
+    for sample_id in sorted(plan.allocations):
+        entry = plan.allocations[sample_id]
+        confirmation = by_sample.get(sample_id)
+        orders.append({
+            "sample_id": sample_id,
+            "grams": entry["grams"],
+            "weighing": " / ".join(str(gram) for gram in entry["grams"]),
+            "deviation_pp": entry["deviation_pp"],
+            "status": "confirmed" if confirmation else "pending",
+            "line": confirmation.line if confirmation else None,
+            "actor": confirmation.actor if confirmation else None,
+        })
+    return {
+        "id": plan.id, "run_id": plan.run_id, "version": plan.version, "tolerance": plan.tolerance,
+        "deviation": plan.deviation, "deferred": plan.deferred, "notes": plan.notes,
+        "actor": plan.actor, "created_at": utc(plan.created_at), "orders": orders,
+    }
+
+
+def confirmation_view(confirmation, duplicate=False):
+    return {
+        "id": confirmation.id, "plan_id": confirmation.plan_id, "run_id": confirmation.run_id,
+        "sample_id": confirmation.sample_id, "line": confirmation.line, "grams": confirmation.grams,
+        "weighing": " / ".join(str(gram) for gram in confirmation.grams),
+        "actor": confirmation.actor, "created_at": utc(confirmation.created_at), "duplicate": duplicate,
+    }

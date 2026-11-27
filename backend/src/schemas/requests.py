@@ -30,3 +30,23 @@ class ReviewRequest(Request):
     decision: Decision
     samples: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=120)]], Field(max_length=500)]
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)]
+
+
+Grams = Annotated[int, Field(ge=0, le=10_000_000)]
+
+
+class StockRequest(Request):
+    carbon: Grams
+    terra: Grams
+    ochre: Grams
+    ivory: Grams
+
+
+class PlanRequest(Request):
+    tolerance: Annotated[float, Field(ge=0.1, le=5.0)] = 0.5
+
+
+class ConfirmRequest(Request):
+    line: Annotated[int, Field(ge=1, le=2)]
+    sample_id: Annotated[str, StringConstraints(min_length=1, max_length=120)]
+    request_key: Annotated[str | None, StringConstraints(min_length=1, max_length=120)] = None
